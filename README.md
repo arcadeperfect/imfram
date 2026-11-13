@@ -1,16 +1,11 @@
 # imfram
 
-The egui UI layer that wobble and graav share, so a widget built for one
-is the other's too. Blender muscle memory on every canvas; one set of
-controls; one window shell. The name is manifesto rule 8: *hands carry
-over from wobble*.
+Egui UI layer.
 
-In other frameworks' terms: an immediate-mode toolkit on egui, the way
-Dear ImGui's docking branch plus a node-editor add-on serve C++ tool
-authors. Not an app framework (no eframe, no widget tree, no web stack):
-the app owns its winit loop and wgpu device and hands state in through
-closures and traits. Docked panels are real OS windows, like Blender's
-and Nuke's, not viewports inside one.
+An immediate-mode toolkit on egui. Not an app framework (no eframe, no 
+widget tree, no web stack): the app owns its winit loop and wgpu device 
+and hands state in through closures and traits. Docked panels are real 
+OS windows, like Blender's.
 
 ```
 cargo test                 # the crate alone
@@ -83,7 +78,7 @@ docks.add(el, &gpu, Role::Editor, editor);
 
 ## Lanes
 
-In the order Alex asked for them.
+In the order the maintainers asked for them.
 
 1. **Docking, streamlined.** DONE (2026-10-13): egui_dock is gone;
    `dock/tree.rs` is our split tree, `dock/frame.rs` glides every leaf
@@ -117,4 +112,4 @@ Those of the two apps that bear on a shared crate: depend on egui only;
 colours from `Visuals`, sizes as named constants; tests named as
 sentences; `cargo build` warning-free and `cargo test` green; split a
 file past ~300 lines (the lifted ones are grandfathered); never commit
-unless Alex asks.
+unless the maintainers ask.

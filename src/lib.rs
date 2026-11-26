@@ -7,6 +7,7 @@
 //! | `dock`        | graav  | panels as dock tabs across tool windows; drag a tab out to detach it |
 //! | `tiltmenu`    | wobble | the menubar's swung dropdowns                                 |
 //! | `hudkeys`     | wobble | hotkey caps fanned along a view's top                         |
+//! | `piemenu`     | graav  | a ring of items round a point, picked by the way the hand points |
 //! | `nav`         | both   | Blender-style pan / zoom classifiers for any 2D canvas        |
 //! | `view3d`      | wobble | a 3D view's orbiting eye: Blender's hands, numpad views, grid, gizmo |
 //! | `widgets`     | graav  | sliders with drag rates, folding groups, row tooltips, key strips |
@@ -64,6 +65,7 @@ pub mod history;
 pub mod hudkeys;
 pub mod nav;
 pub mod nodeview;
+pub mod piemenu;
 pub mod numfield;
 pub mod rgbslider;
 pub mod snapshot;

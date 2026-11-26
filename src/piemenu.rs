@@ -46,6 +46,39 @@ pub mod style {
     pub const RATE: f32 = 14.0;
 }
 
+/// What it is painted with. `Default`: greys on black, as the key strip.
+/// Alphas are scaled by how far out it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Colors {
+    /// An item's words and key cap, and the middle's dot.
+    pub text: Color32,
+    /// ...the hovered item's.
+    pub text_hot: Color32,
+    /// A slice, and the hovered one.
+    pub slice: Color32,
+    pub slice_hot: Color32,
+    /// The ring on the current item.
+    pub ring: Color32,
+}
+
+impl Default for Colors {
+    fn default() -> Self {
+        Self {
+            text: Color32::from_gray(0xd4),
+            text_hot: Color32::WHITE,
+            slice: Color32::from_black_alpha(150),
+            slice_hot: Color32::from_white_alpha(70),
+            ring: Color32::from_white_alpha(200),
+        }
+    }
+}
+
+/// `c` with its alpha scaled by `k` (0..1).
+fn fade(c: Color32, k: f32) -> Color32 {
+    let [r, g, b, a] = c.to_srgba_unmultiplied();
+    Color32::from_rgba_unmultiplied(r, g, b, (a as f32 * k.clamp(0.0, 1.0)) as u8)
+}
+
 /// The middle of slice `i` of `n`: radians, screen space (y down), 0 at
 /// the top and on clockwise.
 pub fn angle_of(i: usize, n: usize) -> f32 {
@@ -96,17 +129,23 @@ fn wedge(painter: &Painter, c: Pos2, r0: f32, r1: f32, a0: f32, a1: f32, fill: C
     }
 }
 
-/// The pie at `center`, `reveal` of the way out, `hovered` lit.
+/// The pie at `center`, `reveal` of the way out, `hovered` lit, in the
+/// default colours.
 pub fn draw(painter: &Painter, center: Pos2, items: &[PieItem], reveal: f32, hovered: Option<usize>) {
+    draw_in(painter, center, items, reveal, hovered, &Colors::default());
+}
+
+/// [`draw`] in `colors` (an app's palette).
+pub fn draw_in(painter: &Painter, center: Pos2, items: &[PieItem], reveal: f32, hovered: Option<usize>, colors: &Colors) {
     if reveal <= 0.001 || items.is_empty() {
         return;
     }
     let n = items.len();
     let half = 0.5 * TAU / n as f32;
     // The middle: a dot, and a faint ring where picking starts.
-    let a = (reveal.min(1.0) * 255.0) as u8;
-    painter.circle_filled(center, 3.0, Color32::from_white_alpha(a));
-    painter.circle_stroke(center, style::INNER * reveal, Stroke::new(1.0, Color32::from_white_alpha(a / 4)));
+    let r = reveal.min(1.0);
+    painter.circle_filled(center, 3.0, fade(colors.text, r));
+    painter.circle_stroke(center, style::INNER * reveal, Stroke::new(1.0, fade(colors.text, r * 0.25)));
     let font = FontId::proportional(style::TEXT);
     let cap_font = FontId::monospace(style::CAP_TEXT);
     for (i, item) in items.iter().enumerate() {
@@ -118,17 +157,16 @@ pub fn draw(painter: &Painter, center: Pos2, items: &[PieItem], reveal: f32, hov
         let lit = hovered == Some(i);
         // The slice grows out with its item.
         let outer = style::INNER + (style::OUTER - style::INNER) * e;
-        let fill = if lit { Color32::from_rgba_unmultiplied(255, 255, 255, (70.0 * e) as u8) } else { Color32::from_black_alpha((150.0 * e) as u8) };
+        let fill = fade(if lit { colors.slice_hot } else { colors.slice }, e);
         wedge(painter, center, style::INNER, outer, mid - half + style::GAP, mid + half - style::GAP, fill);
         if item.current {
-            let ring = Stroke::new(2.0, Color32::from_white_alpha((200.0 * e) as u8));
+            let ring = Stroke::new(2.0, fade(colors.ring, e));
             let pts: Vec<Pos2> = (0..=12).map(|k| center + unit(mid - half + style::GAP + (2.0 * (half - style::GAP)) * k as f32 / 12.0) * (outer + 3.0)).collect();
             painter.add(Shape::line(pts, ring));
         }
         // The words slide out along the ray, fading in, shadowed.
         let at = center + unit(mid) * (style::LABEL - (1.0 - e) * style::SLIDE);
-        let alpha = (255.0 * e) as u8;
-        let fg = if lit { Color32::from_white_alpha(alpha) } else { Color32::from_rgba_unmultiplied(0xd4, 0xd4, 0xd4, alpha) };
+        let fg = fade(if lit { colors.text_hot } else { colors.text }, e);
         let shadow = Color32::from_black_alpha((200.0 * e) as u8);
         painter.text(at + vec2(1.0, 1.0), Align2::CENTER_CENTER, &item.label, font.clone(), shadow);
         painter.text(at, Align2::CENTER_CENTER, &item.label, font.clone(), fg);
@@ -136,7 +174,7 @@ pub fn draw(painter: &Painter, center: Pos2, items: &[PieItem], reveal: f32, hov
         if let Some(key) = &item.key {
             let w = (painter.layout_no_wrap(key.clone(), cap_font.clone(), Color32::WHITE).size().x + 8.0).max(style::CAP_H);
             let cap = egui::Rect::from_center_size(pos2(at.x, at.y + style::TEXT + 2.0), vec2(w, style::CAP_H));
-            painter.rect(cap, 3.0, Color32::from_black_alpha((90.0 * e) as u8), Stroke::new(1.0, fg.gamma_multiply(0.55)), egui::StrokeKind::Outside);
+            painter.rect(cap, 3.0, fade(colors.slice, e * 0.6), Stroke::new(1.0, fg.gamma_multiply(0.55)), egui::StrokeKind::Outside);
             painter.text(cap.center(), Align2::CENTER_CENTER, key, cap_font.clone(), fg);
         }
     }
